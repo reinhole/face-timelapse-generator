@@ -1,0 +1,28 @@
+# Python virtual environment
+venv/
+.venv/
+
+# Python caches / build
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+
+# macOS junk (AppleDouble files from exFAT/network drives, Finder metadata)
+.DS_Store
+._*
+
+# Local Claude Code config (personal, machine-specific hooks)
+.claude/
+
+# Legacy / throwaway prototype scripts (kept locally, not published)
+fotoEveryday.py
+debug_mp.py
+test_aligner.py
+
+# Generated photo/video data lives in the parent directory and is never
+# committed, but ignore these defensively in case anything is run from here.
+original_Photos/
+centered_Photos/
+final_video/
+*.mp4
