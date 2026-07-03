@@ -1,3 +1,10 @@
+> [!NOTE]
+> **Hi :)**
+>
+> I've been taking a photo of myself every day since 2024, but I found it very tedious to manually clip all the photos into a timelapse video, so I wrote some code to automate that back then. Since I have not really found anything better, I decided to share it here. Hope it helps!
+>
+> If you have any questions or feedback, feel free to open an issue or reach out.
+
 # Face Timelapse Generator
 
 Turn a folder of daily portrait photos into a smooth timelapse video where your
