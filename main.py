@@ -52,7 +52,7 @@ def main():
     
     for filename in os.listdir(INPUT_DIR):
         # Skip non-images and macOS AppleDouble metadata files (._*, created on exFAT drives)
-        if filename.startswith('._') or not filename.lower().endswith(('.jpg', '.jpeg', '.png')):
+        if filename.startswith('._') or not filename.lower().endswith(('.jpg', '.jpeg', '.png', '.heic', '.heif')):
             continue
             
         src_path = os.path.join(INPUT_DIR, filename)
@@ -101,7 +101,10 @@ def main():
     print("Processing images (Face Detection & Alignment)...")
     for i, filename in enumerate(sorted_files):
         src_path = os.path.join(INPUT_DIR, filename)
-        dst_path = os.path.join(OUTPUT_DIR, f"centered_{filename}")
+        # Aligned output is always JPG (cv2 cannot write HEIC); the source keeps
+        # its real extension so the correct decoder is chosen when reading it.
+        base = os.path.splitext(filename)[0]
+        dst_path = os.path.join(OUTPUT_DIR, f"centered_{base}.jpg")
         
         if os.path.exists(dst_path):
             # Skip if already processed? Or check size?

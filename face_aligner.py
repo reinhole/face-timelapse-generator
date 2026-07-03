@@ -9,9 +9,27 @@ sys.modules["matplotlib.animation"] = MagicMock()
 
 import numpy as np
 import os
+import pillow_heif
 import mediapipe as mp
 from mediapipe.tasks import python
 from mediapipe.tasks.python import vision
+
+
+def read_image(image_path):
+    """Read an image as a BGR numpy array (cv2 convention).
+
+    cv2.imread cannot decode HEIC/HEIF (Apple's default iPhone format), so those
+    are read via pillow-heif and converted to BGR. Everything else goes through
+    cv2.imread unchanged.
+    """
+    ext = os.path.splitext(image_path)[1].lower()
+    if ext in ('.heic', '.heif'):
+        heif = pillow_heif.read_heif(image_path)
+        rgb = np.asarray(heif)  # (H, W, 3) RGB, or (H, W, 4) RGBA
+        if rgb.ndim == 3 and rgb.shape[2] == 4:
+            return cv2.cvtColor(rgb, cv2.COLOR_RGBA2BGR)
+        return cv2.cvtColor(rgb, cv2.COLOR_RGB2BGR)
+    return cv2.imread(image_path)
 
 class FaceAligner:
     def __init__(self, target_size=(1080, 1920), face_width_ratio=0.3):
@@ -40,7 +58,7 @@ class FaceAligner:
         return detection_result.face_landmarks[0]
 
     def align(self, image_path, output_path=None):
-        image = cv2.imread(image_path)
+        image = read_image(image_path)
         if image is None:
             return None
             
