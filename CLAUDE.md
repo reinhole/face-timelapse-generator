@@ -8,9 +8,14 @@ centered timelapse video.
   directory** (one level up): `original_Photos/`, `centered_Photos/`,
   `final_video/`. Those folders are git-ignored and not part of the repo.
 - `main.py` — orchestrator: renames photos by EXIF date → `FaceAligner` →
-  `cv2.VideoWriter` (20 fps).
+  `cv2.VideoWriter` (20 fps) → optional music mux (`--music`).
 - `face_aligner.py` — `FaceAligner`: MediaPipe `face_landmarker.task`, aligns on
   eye landmarks 468/473 to a 1080×1920 frame.
+- `audio_mixer.py` — mixes an audio track into the silently-rendered video via
+  moviepy (only imported when `--music` is passed, since the import is slow).
+  Three modes: `loop` (loop track to video length, fade out), `trim` (cut
+  track to video length, fade out), `match-length` (pick the render fps so
+  video duration matches the track instead of touching the audio).
 
 ## Running
 - Prefer `./run.sh`, or `./venv/bin/python main.py`. Use the venv Python, not a

@@ -1,6 +1,6 @@
+import argparse
 import os
 import cv2
-from moviepy import ImageClip, concatenate_videoclips
 from datetime import datetime
 import exifread
 from face_aligner import FaceAligner
@@ -34,9 +34,27 @@ def get_image_datetime(path):
     # Fallback to creation time
     return datetime.fromtimestamp(os.path.getctime(path))
 
+def parse_args():
+    parser = argparse.ArgumentParser(description="Face Timelapse Generator")
+    parser.add_argument("--music", type=str, default=None,
+                         help="Path to an audio file to mix into the final video (opt-in; default is silent, as before)")
+    parser.add_argument("--music-mode", choices=["loop", "trim", "match-length"], default="loop",
+                         help="loop: repeat the track to fill the video (default). "
+                              "trim: play the track once, cut it off with the video. "
+                              "match-length: adjust the video's fps so its duration matches the track.")
+    parser.add_argument("--fade", type=float, default=2.0,
+                         help="Audio fade-out duration in seconds (default: 2.0)")
+    return parser.parse_args()
+
+
 def main():
     print("Starting Face Timelapse Generator...")
-    
+    args = parse_args()
+
+    if args.music and not os.path.exists(args.music):
+        print(f"Error: --music file not found: {args.music}")
+        return
+
     # 1. Initialize FaceAligner
     try:
         aligner = FaceAligner()
@@ -129,25 +147,42 @@ def main():
         return
 
     print(f"Generating video from {len(processed_images)} images...")
-    
+
     fps = 20
+    if args.music and args.music_mode == "match-length":
+        from audio_mixer import get_audio_duration
+        audio_duration = get_audio_duration(args.music)
+        fps = max(5, min(60, len(processed_images) / audio_duration))
+        print(f"Matching video length to music ({audio_duration:.1f}s): using {fps:.2f} fps")
+
     first_image = cv2.imread(processed_images[0])
     if first_image is None:
         print("Error reading first image.")
         return
-        
+
+    # Render to a silent file first; if music is requested, it gets muxed in
+    # as a second pass and written to VIDEO_OUTPUT below.
+    render_path = os.path.join(VIDEO_DIR, "_silent_temp.mp4") if args.music else VIDEO_OUTPUT
+
     height, width, _ = first_image.shape
     fourcc = cv2.VideoWriter_fourcc(*'mp4v')
-    video = cv2.VideoWriter(VIDEO_OUTPUT, fourcc, fps, (width, height))
-    
+    video = cv2.VideoWriter(render_path, fourcc, fps, (width, height))
+
     for i, img_path in enumerate(processed_images):
         img = cv2.imread(img_path)
         if img is not None:
             video.write(img)
         if (i+1) % 50 == 0:
             print(f"Added {i+1} frames to video...")
-            
+
     video.release()
+
+    if args.music:
+        print(f"Mixing in music ({args.music_mode} mode): {args.music}")
+        from audio_mixer import mix_audio_into_video
+        mix_audio_into_video(render_path, args.music, VIDEO_OUTPUT, args.music_mode, args.fade, fps)
+        os.remove(render_path)
+
     print(f"Video saved to {VIDEO_OUTPUT}")
 
 if __name__ == "__main__":

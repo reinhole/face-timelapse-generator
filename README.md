@@ -25,13 +25,16 @@ distance, or framing.
    frame.
 3. **Build the video** — compiles the aligned frames into a 20 fps MP4 with
    OpenCV. Already-processed frames are cached, so re-runs are fast.
+4. **Add music (optional)** — pass `--music` to mix in an audio track; see
+   [Adding music](#adding-music) below.
 
 ## Project layout
 
 ```
 Programm/                 ← this repository
-├── main.py               orchestrator: rename → align → render
+├── main.py               orchestrator: rename → align → render → (optional) mix music
 ├── face_aligner.py       FaceAligner (MediaPipe eye-landmark alignment)
+├── audio_mixer.py        optional music muxing (moviepy), used with --music
 ├── face_landmarker.task  pre-trained MediaPipe model (bundled)
 ├── requirements.txt
 ├── run.sh                convenience wrapper (venv + cleanup + run)
@@ -73,6 +76,32 @@ python3.12 -m venv venv
 
 Photos without a detectable face are skipped with a warning. Re-running only
 processes new photos.
+
+## Adding music
+
+Music is opt-in — pass `--music` with a path to an audio file and it gets
+mixed into the final video. Omit it and the output is silent, exactly as
+before.
+
+```bash
+./run.sh --music ../music/track.mp3
+./run.sh --music ../music/track.mp3 --music-mode trim
+./run.sh --music ../music/track.mp3 --music-mode match-length
+./run.sh --music ../music/track.mp3 --fade 3
+```
+
+- `--music-mode loop` (default) — loops the track to fill the whole video,
+  fading out over the last `--fade` seconds (default 2s).
+- `--music-mode trim` — plays the track once and cuts it (with a fade-out) at
+  the end of the video; if the track is shorter than the video, the rest
+  plays silent.
+- `--music-mode match-length` — instead of adjusting the audio, the video's
+  frame rate is chosen so its duration matches the track exactly.
+
+Music is muxed in with `moviepy`, which re-encodes the output as H.264/AAC —
+this also makes the file more broadly compatible than the raw `mp4v` output
+from the silent path. The first time you use `--music`, `moviepy` may
+download a small static `ffmpeg` binary; no manual setup needed.
 
 ## Dependencies
 
